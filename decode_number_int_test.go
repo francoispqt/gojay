@@ -3292,3 +3292,14 @@ func TestDecoderInt8Null(t *testing.T) {
 		assert.IsType(t, InvalidJSONError(""), err, "err should be of type InvalidJSONError")
 	})
 }
+
+func TestDecoderIntSmallNegativeExpNoPanic(t *testing.T) {
+	for _, s := range []string{"1e-8", "5E-9", "0e-8", "1e-16"} {
+		var i8 int8
+		var i16 int16
+		assert.NotPanics(t, func() { _ = Unmarshal([]byte(s), &i8) }, s)
+		assert.NotPanics(t, func() { _ = Unmarshal([]byte(s), &i16) }, s)
+		assert.Equal(t, int8(0), i8)
+		assert.Equal(t, int16(0), i16)
+	}
+}

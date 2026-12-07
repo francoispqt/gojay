@@ -322,6 +322,9 @@ func (dec *Decoder) getInt16WithExp(init int16) (int16, error) {
 						return 0, dec.raiseInvalidJSONErr(dec.cursor)
 					}
 					if sign == -1 {
+						if p := int16(pow10uint64[exp]); p == 0 {
+							return 0, nil
+						}
 						return init * (1 / int16(pow10uint64[exp])), nil
 					}
 					return init * int16(pow10uint64[exp]), nil
@@ -334,6 +337,9 @@ func (dec *Decoder) getInt16WithExp(init int16) (int16, error) {
 				return 0, dec.raiseInvalidJSONErr(dec.cursor)
 			}
 			if sign == -1 {
+				if p := int16(pow10uint64[exp]); p == 0 {
+					return 0, nil
+				}
 				return init * (1 / int16(pow10uint64[exp])), nil
 			}
 			return init * int16(pow10uint64[exp]), nil
@@ -553,6 +559,9 @@ func (dec *Decoder) getInt8WithExp(init int8) (int8, error) {
 						return 0, dec.raiseInvalidJSONErr(dec.cursor)
 					}
 					if sign == -1 {
+						if p := int8(pow10uint64[exp+1]); p == 0 {
+							return 0, nil
+						}
 						return init * (1 / int8(pow10uint64[exp+1])), nil
 					}
 					return init * int8(pow10uint64[exp+1]), nil
@@ -564,6 +573,9 @@ func (dec *Decoder) getInt8WithExp(init int8) (int8, error) {
 				return 0, dec.raiseInvalidJSONErr(dec.cursor)
 			}
 			if sign == -1 {
+				if p := int8(pow10uint64[exp+1]); p == 0 {
+					return 0, nil
+				}
 				return init * (1 / int8(pow10uint64[exp+1])), nil
 			}
 			return init * int8(pow10uint64[exp+1]), nil
