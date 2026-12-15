@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -34,6 +35,16 @@ func TestDecodeInterfaceBasic(t *testing.T) {
 			json:           `"hola amigos!"`,
 			expectedResult: interface{}("hola amigos!"),
 			err:            false,
+		},
+		{
+			name:           "escaped-string",
+			json:           `"A\t\"B\"\\u0041\\"`,
+			expectedResult: "A\t\"B\"\\u0041\\",
+		},
+		{
+			name:           "literal-backslash",
+			json:           `"literal \\n"`,
+			expectedResult: `literal \n`,
 		},
 		{
 			name:           "bool-true",
@@ -166,6 +177,17 @@ func TestDecodeInterfaceBasic(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestDecodeInterfaceEscapesAcrossReads(t *testing.T) {
+	dec := BorrowDecoder(iotest.OneByteReader(strings.NewReader(`"a\tb"`)))
+	defer dec.Release()
+	var result string
+	var target interface{} = &result
+	if err := dec.DecodeInterface(&target); err != nil {
+		t.Fatal(err)
+	}
+	assert.Equal(t, "a\tb", result)
 }
 
 func TestDecodeInterfaceAsInterface(t *testing.T) {
@@ -335,6 +357,14 @@ func TestDecodeAsTestObject(t *testing.T) {
 			err: false,
 		},
 		{
+			name: "escaped-string-before-next-field",
+			json: `{"testInterface":"a\"b","testStr":"next"}`,
+			expectedResult: testObject{
+				testInterface: `a"b`,
+				testStr:       "next",
+			},
+		},
+		{
 			name: "basic-error",
 			json: `{
         "testInterface": ["a""d","i","o","s"]
@@ -459,6 +489,14 @@ func TestUnmarshalInterface(t *testing.T) {
 		},
 	}
 	assert.Equal(t, expectedInterface, v.testInterface, "v.testInterface must be equal to the expected one")
+}
+
+func TestUnmarshalInterfaceEscapedString(t *testing.T) {
+	var value interface{}
+	if err := Unmarshal([]byte(`"a\"b"`), &value); err != nil {
+		t.Fatal(err)
+	}
+	assert.Equal(t, `a"b`, value)
 }
 
 func TestUnmarshalInterfaceError(t *testing.T) {

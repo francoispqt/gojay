@@ -86,10 +86,17 @@ func (dec *Decoder) getObject() (start int, end int, err error) {
 		// is string
 		case '"':
 			start = dec.cursor
-			dec.cursor++
-			start, end, err = dec.getString()
-			start--
-			dec.cursor = end
+			escaped := false
+			for dec.cursor++; dec.cursor < dec.length || dec.read(); dec.cursor++ {
+				ch := dec.data[dec.cursor]
+				if ch == '"' && !escaped {
+					dec.cursor++
+					end = dec.cursor
+					return
+				}
+				escaped = ch == '\\' && !escaped
+			}
+			err = dec.raiseInvalidJSONErr(dec.cursor)
 			return
 		// is array
 		case '[':
